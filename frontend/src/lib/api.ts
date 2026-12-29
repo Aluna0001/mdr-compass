@@ -10,7 +10,7 @@ const fetchOptions: RequestInit = {
 export async function getNews(): Promise<NewsItem[]> {
   const response = await fetch(`${BASE_URL}/news`, fetchOptions)
   if (!response.ok) {
-    return []
+    throw new Error(`Could not load news (${response.status})`)
   }
   return response.json()
 }
@@ -42,6 +42,16 @@ export async function checkAuth(): Promise<{ authenticated: boolean; role: strin
     return { authenticated: true, role: data.role ?? '' }
   } catch {
     return { authenticated: false, role: '' }
+  }
+}
+
+/** True only when the backend answers that there is no session, not when it is down. */
+export async function isLoggedOut(): Promise<boolean> {
+  try {
+    const response = await fetch(`${BASE_URL}/auth/status`, fetchOptions)
+    return response.status === 401
+  } catch {
+    return false
   }
 }
 

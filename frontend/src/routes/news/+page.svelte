@@ -1,13 +1,32 @@
 <script lang="ts">
   import type { NewsItem } from '$lib/types'
-  import { getNews } from '$lib/api'
+  import { getNews, isLoggedOut } from '$lib/api'
 
   let news = $state<NewsItem[]>([])
   let loading = $state(true)
+  let failed = $state(false)
 
   async function loadNews() {
-    news = await getNews()
+    loading = true
+    failed = false
+    try {
+      news = await getNews()
+    } catch {
+      // Sessions end when the backend restarts. Reloading shows the login page.
+      if (await isLoggedOut()) {
+        location.reload()
+        return
+      }
+      failed = true
+    }
     loading = false
+  }
+
+  function formatDate(pubDate: string): string {
+    const date = new Date(pubDate)
+    return isNaN(date.getTime())
+      ? pubDate
+      : date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
   }
 
   loadNews()
@@ -22,6 +41,8 @@
 
     {#if loading}
       <p class="status">Loading news...</p>
+    {:else if failed}
+      <p class="status">Could not load the news. <button class="retry" onclick={loadNews}>Try again</button></p>
     {:else if news.length === 0}
       <p class="status">No news available right now.</p>
     {:else}
@@ -30,7 +51,7 @@
           <li class="news-item">
             <a href={item.link} target="_blank" rel="noopener noreferrer">
               <span class="news-title">{item.title}</span>
-              <span class="news-date">{item.pubDate}</span>
+              <span class="news-date">{formatDate(item.pubDate)}</span>
             </a>
           </li>
         {/each}
@@ -65,6 +86,14 @@
     margin-top: 4px;
     font-size: 14px;
     color: var(--text-secondary);
+  }
+  .retry {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--ring);
+    cursor: pointer;
   }
   .status {
     color: var(--text-muted);
