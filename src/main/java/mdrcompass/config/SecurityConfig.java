@@ -34,6 +34,13 @@ public class SecurityConfig {
     @Value("${app.analyst.password}")
     private String analystPassword;
 
+    // Optional public demo login with the same read-only access as the analyst.
+    @Value("${app.demo.username:}")
+    private String demoUsername;
+
+    @Value("${app.demo.password:}")
+    private String demoPassword;
+
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -72,7 +79,15 @@ public class SecurityConfig {
                 .password(passwordEncoder().encode(analystPassword))
                 .roles("ANALYST")
                 .build();
-        return new InMemoryUserDetailsManager(admin, analyst);
+        var users = new InMemoryUserDetailsManager(admin, analyst);
+        if (!demoUsername.isBlank() && !demoPassword.isBlank()) {
+            users.createUser(User.builder()
+                    .username(demoUsername)
+                    .password(passwordEncoder().encode(demoPassword))
+                    .roles("ANALYST")
+                    .build());
+        }
+        return users;
     }
 
     @Bean

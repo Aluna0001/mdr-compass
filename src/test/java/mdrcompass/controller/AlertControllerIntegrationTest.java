@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -37,6 +38,8 @@ class AlertControllerIntegrationTest {
         registry.add("app.admin.password", () -> "adminpass");
         registry.add("app.analyst.username", () -> "analyst");
         registry.add("app.analyst.password", () -> "analystpass");
+        registry.add("app.demo.username", () -> "demo");
+        registry.add("app.demo.password", () -> "demopass");
     }
 
     @Autowired
@@ -168,6 +171,28 @@ class AlertControllerIntegrationTest {
     void analystCanGetAlerts() throws Exception {
         mockMvc.perform(get("/api/alerts"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void demoUserCanOnlyReadAlerts() throws Exception {
+        MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"demo\",\"password\":\"demopass\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getRequest().getSession();
+
+        mockMvc.perform(get("/api/alerts").session(session))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/alerts").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/alerts/1").session(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/alerts/1").session(session))
+                .andExpect(status().isForbidden());
     }
 
     @Test

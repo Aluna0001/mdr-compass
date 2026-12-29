@@ -45,12 +45,21 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_JPA_SHOW_SQL: "false"
+      # Alloy reads this file and sends the login lines to Loki.
+      LOGGING_FILE_NAME: /logs/app.log
+      LOGGING_LOGBACK_ROLLINGPOLICY_MAX_FILE_SIZE: 10MB
+      LOGGING_LOGBACK_ROLLINGPOLICY_MAX_HISTORY: 7
+      LOGGING_LOGBACK_ROLLINGPOLICY_TOTAL_SIZE_CAP: 50MB
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
       SERVER_SERVLET_SESSION_COOKIE_SAME_SITE: lax
       APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME}
       APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
       APP_ANALYST_USERNAME: ${APP_ANALYST_USERNAME}
       APP_ANALYST_PASSWORD: ${APP_ANALYST_PASSWORD}
+      APP_DEMO_USERNAME: ${APP_DEMO_USERNAME:-}
+      APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:-}
+    volumes:
+      - backend_logs:/logs
     depends_on:
       db:
         condition: service_healthy
@@ -77,6 +86,41 @@ services:
       - backend
     restart: unless-stopped
 
+  # CPU, memory and disk of the server itself
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    mem_limit: 64m
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - /:/host:ro,rslave
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.6.24
+    mem_limit: 256m
+    command: -config.file=/etc/loki/config.yml
+    volumes:
+      - ./deploy/loki.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    mem_limit: 256m
+    command:
+      - run
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./deploy/alloy.config:/etc/alloy/config.alloy:ro
+      - backend_logs:/logs:ro
+      - alloy_data:/var/lib/alloy/data
+    depends_on:
+      - loki
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana:13.4.1
     mem_limit: 512m
@@ -98,5 +142,8 @@ volumes:
   caddy_data:
   caddy_config:
   pgdata:
+  backend_logs:
   prometheus_data:
+  loki_data:
+  alloy_data:
   grafana_data:

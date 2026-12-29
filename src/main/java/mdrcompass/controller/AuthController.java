@@ -58,11 +58,11 @@ public class AuthController {
             HttpSession session = request.getSession(true);
             session.setAttribute("SPRING_SECURITY_CONTEXT", context);
             loginSuccessCounter.increment();
-            logger.info("LOGIN SUCCESS | user={} | ip={}", username, clientIp);
+            logger.info("LOGIN SUCCESS | user={} | ip={}", forLog(username), clientIp);
             return ResponseEntity.ok(Map.of("status", "ok"));
         } catch (Exception e) {
             loginFailureCounter.increment();
-            logger.warn("LOGIN FAILURE | user={} | ip={}", username, clientIp);
+            logger.warn("LOGIN FAILURE | user={} | ip={}", forLog(username), clientIp);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("status", "error", "message", "Invalid credentials"));
         }
@@ -92,6 +92,15 @@ public class AuthController {
                     "role", role));
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("status", "unauthenticated"));
+    }
+
+    /** Keeps visitors from forging log lines through the username field. */
+    private static String forLog(String username) {
+        if (username == null) {
+            return "";
+        }
+        String safe = username.replaceAll("[^A-Za-z0-9._@-]", "_");
+        return safe.length() > 40 ? safe.substring(0, 40) : safe;
     }
 
     private String getClientIp(HttpServletRequest request) {

@@ -70,5 +70,5 @@ jobs:
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d --remove-orphans
             # Config files are bind mounted, so changes need a recreate to take effect
-            docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps caddy prometheus grafana
+            docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps caddy prometheus loki alloy grafana
             docker image prune -f
