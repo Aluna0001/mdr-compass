@@ -997,7 +997,8 @@
                     ]
                   },
                   "color": {
-                    "mode": "thresholds"
+                    "mode": "fixed",
+                    "fixedColor": "green"
                   },
                   "decimals": 0
                 },
@@ -1083,7 +1084,8 @@
                     ]
                   },
                   "color": {
-                    "mode": "thresholds"
+                    "mode": "fixed",
+                    "fixedColor": "red"
                   },
                   "decimals": 0
                 },
@@ -1603,6 +1605,257 @@
             }
           }
         }
+      },
+      "panel-16": {
+        "kind": "Panel",
+        "spec": {
+          "id": 16,
+          "title": "Logins over Time",
+          "description": "Successful and failed logins. Kept for 14 days, also across deploys.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "loki"
+                      },
+                      "spec": {
+                        "expr": "sum by (event) (count_over_time({job=\"mdr-compass-logins\"}[$__interval]))",
+                        "queryType": "range",
+                        "legendFormat": "{{event}}",
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "interval": "1m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.2",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.8,
+                    "drawStyle": "bars",
+                    "fillOpacity": 80,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 0,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "normal"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "min": 0,
+                  "decimals": 0
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "SUCCESS"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "green"
+                        }
+                      },
+                      {
+                        "id": "displayName",
+                        "value": "Success"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "FAILURE"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "red"
+                        }
+                      },
+                      {
+                        "id": "displayName",
+                        "value": "Failed"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-17": {
+        "kind": "Panel",
+        "spec": {
+          "id": 17,
+          "title": "Successful Logins by User",
+          "description": "Who logged in, in the selected time range",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "loki"
+                      },
+                      "spec": {
+                        "expr": "topk(10, sum by (user) (count_over_time({job=\"mdr-compass-logins\", event=\"SUCCESS\"}[$__range])))",
+                        "queryType": "instant",
+                        "legendFormat": "{{user}}",
+                        "editorMode": "code"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.0.2",
+            "spec": {
+              "options": {
+                "displayMode": "basic",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": true,
+                  "limit": 10
+                },
+                "showUnfilled": true,
+                "valueMode": "color",
+                "namePlacement": "auto",
+                "sizing": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 10,
+                        "color": "orange"
+                      },
+                      {
+                        "value": 50,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "green"
+                  },
+                  "decimals": 0,
+                  "min": 0
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -1654,6 +1907,32 @@
               "x": 0,
               "y": 4,
               "width": 14,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-16"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 14,
+              "y": 4,
+              "width": 10,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-17"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 12,
+              "width": 14,
               "height": 10,
               "element": {
                 "kind": "ElementReference",
@@ -1665,7 +1944,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 14,
-              "y": 4,
+              "y": 12,
               "width": 10,
               "height": 10,
               "element": {
@@ -1678,7 +1957,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 14,
+              "y": 22,
               "width": 12,
               "height": 8,
               "element": {
@@ -1691,7 +1970,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 14,
+              "y": 22,
               "width": 12,
               "height": 8,
               "element": {
@@ -1704,7 +1983,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 22,
+              "y": 30,
               "width": 12,
               "height": 8,
               "element": {
@@ -1717,7 +1996,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 22,
+              "y": 30,
               "width": 12,
               "height": 8,
               "element": {
@@ -1730,7 +2009,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 30,
+              "y": 38,
               "width": 12,
               "height": 8,
               "element": {
@@ -1743,7 +2022,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 30,
+              "y": 38,
               "width": 12,
               "height": 8,
               "element": {
@@ -1756,7 +2035,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 38,
+              "y": 46,
               "width": 12,
               "height": 8,
               "element": {
@@ -1769,7 +2048,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 38,
+              "y": 46,
               "width": 12,
               "height": 8,
               "element": {
@@ -1782,7 +2061,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 46,
+              "y": 54,
               "width": 12,
               "height": 8,
               "element": {
@@ -1795,7 +2074,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 46,
+              "y": 54,
               "width": 12,
               "height": 8,
               "element": {
