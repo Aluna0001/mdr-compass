@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Alert } from '$lib/types'
-  import { getAlerts, deleteAlert } from '$lib/api'
+  import { getAlerts, deleteAlert, isLoggedOut } from '$lib/api'
   import AlertList from '$lib/components/AlertList.svelte'
   import AlertForm from '$lib/components/AlertForm.svelte'
   import Toast from '$lib/components/Toast.svelte'
@@ -8,6 +8,7 @@
   let alerts = $state<Alert[]>([])
   let editingAlert = $state<Alert | null>(null)
   let showForm = $state(false)
+  let failed = $state(false)
   let searchQuery = $state('')
 
   let toastMessage = $state('')
@@ -30,7 +31,16 @@
   }
 
   async function loadAlerts() {
-    alerts = await getAlerts()
+    failed = false
+    try {
+      alerts = await getAlerts()
+    } catch {
+      if (await isLoggedOut()) {
+        location.reload()
+        return
+      }
+      failed = true
+    }
   }
 
   function handleNew() {
@@ -44,9 +54,14 @@
   }
 
   async function handleDelete(id: number) {
-    await deleteAlert(id)
+    let deleted = true
+    try {
+      await deleteAlert(id)
+    } catch {
+      deleted = false
+    }
     await loadAlerts()
-    showToast('Alert deleted')
+    showToast(deleted ? 'Alert deleted' : 'Could not delete the alert')
   }
 
   function handleSaved() {
@@ -86,17 +101,34 @@
       placeholder="Search alerts..."
       bind:value={searchQuery}
     />
-    <AlertList
-      alerts={filteredAlerts}
-      onEdit={handleEdit}
-      onDelete={handleDelete}
-    />
+    {#if failed}
+      <p class="load-error">Could not load the alerts. <button onclick={loadAlerts}>Try again</button></p>
+    {:else}
+      <AlertList
+        alerts={filteredAlerts}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+      />
+    {/if}
   {/if}
 </div>
 
 <Toast message={toastMessage} visible={toastVisible} />
 
 <style>
+  .load-error {
+    padding: 40px 32px;
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+  .load-error button {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--ring);
+    cursor: pointer;
+  }
   .admin {
     max-width: 1000px;
     margin: 0 auto;

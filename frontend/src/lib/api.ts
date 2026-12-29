@@ -7,11 +7,15 @@ const fetchOptions: RequestInit = {
   credentials: 'include'
 }
 
+function ensureOk(response: Response): void {
+  if (!response.ok) {
+    throw new Error(`Request failed (${response.status})`)
+  }
+}
+
 export async function getNews(): Promise<NewsItem[]> {
   const response = await fetch(`${BASE_URL}/news`, fetchOptions)
-  if (!response.ok) {
-    throw new Error(`Could not load news (${response.status})`)
-  }
+  ensureOk(response)
   return response.json()
 }
 
@@ -57,11 +61,13 @@ export async function isLoggedOut(): Promise<boolean> {
 
 export async function getAlerts(): Promise<Alert[]> {
   const response = await fetch(`${BASE_URL}/alerts`, fetchOptions)
+  ensureOk(response)
   return response.json()
 }
 
 export async function getAlertById(id: number): Promise<Alert> {
   const response = await fetch(`${BASE_URL}/alerts/${id}`, fetchOptions)
+  ensureOk(response)
   return response.json()
 }
 
@@ -72,6 +78,7 @@ export async function createAlert(alert: Omit<Alert, 'id'>): Promise<Alert> {
     credentials: 'include',
     body: JSON.stringify(alert)
   })
+  ensureOk(response)
   return response.json()
 }
 
@@ -82,12 +89,14 @@ export async function updateAlert(id: number, alert: Alert): Promise<Alert> {
     credentials: 'include',
     body: JSON.stringify(alert)
   })
+  ensureOk(response)
   return response.json()
 }
 
 export async function deleteAlert(id: number): Promise<void> {
-  await fetch(`${BASE_URL}/alerts/${id}`, {
+  const response = await fetch(`${BASE_URL}/alerts/${id}`, {
     method: 'DELETE',
     credentials: 'include'
   })
+  ensureOk(response)
 }

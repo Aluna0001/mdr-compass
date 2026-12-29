@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Alert, WhatToLookFor, RelatedProcess } from '$lib/types'
-  import { createAlert, updateAlert } from '$lib/api'
+  import { createAlert, updateAlert, isLoggedOut } from '$lib/api'
 
   let { alert, onSaved, onCancel }: {
     alert: Alert | null
@@ -22,6 +22,9 @@
   ])
   let indicators = $state<string[]>(alert?.suspiciousIndicators ?? [''])
   let processes = $state<RelatedProcess[]>(alert?.relatedProcesses ?? [])
+
+  let saving = $state(false)
+  let error = $state<'' | 'logged-out' | 'failed'>('')
 
   const killChainOptions = [
     'Reconnaissance',
@@ -66,10 +69,20 @@
       relatedProcesses: processes.filter(p => p.name.trim() !== '')
     }
 
-    if (alert) {
-      await updateAlert(alert.id, { ...data, id: alert.id } as Alert)
-    } else {
-      await createAlert(data)
+    saving = true
+    error = ''
+    try {
+      if (alert) {
+        await updateAlert(alert.id, { ...data, id: alert.id } as Alert)
+      } else {
+        await createAlert(data)
+      }
+    } catch {
+      // Keep the form open so nothing the user typed is lost.
+      error = (await isLoggedOut()) ? 'logged-out' : 'failed'
+      return
+    } finally {
+      saving = false
     }
 
     onSaved()
@@ -81,9 +94,19 @@
     <h1>{alert ? 'Edit alert' : 'New alert'}</h1>
     <div class="form-actions">
       <button class="btn-cancel" onclick={onCancel}>Cancel</button>
-      <button class="btn-save" onclick={handleSubmit}>Save alert</button>
+      <button class="btn-save" onclick={handleSubmit} disabled={saving}>Save alert</button>
     </div>
   </div>
+
+  {#if error}
+    <p class="save-error" role="alert">
+      {#if error === 'logged-out'}
+        Not saved: you have been logged out. <a href="/" target="_blank">Log in in a new tab</a>, then press Save alert again.
+      {:else}
+        Not saved: something went wrong. Your text is still here, so please try again.
+      {/if}
+    </p>
+  {/if}
 
   <div class="field">
     <label>Name</label>
@@ -154,6 +177,17 @@
 </div>
 
 <style>
+  .save-error {
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--kc-exfil);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-size: 14px;
+  }
+  .save-error a {
+    color: var(--ring);
+  }
   .form-container {
     max-width: 800px;
     margin: 0 auto;

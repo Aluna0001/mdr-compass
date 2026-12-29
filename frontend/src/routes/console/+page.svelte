@@ -1,15 +1,25 @@
 <script lang="ts">
   import type { Alert } from '$lib/types'
-  import { getAlerts } from '$lib/api'
+  import { getAlerts, isLoggedOut } from '$lib/api'
   import AlertSidebar from '$lib/components/AlertSidebar.svelte'
   import AlertDetail from '$lib/components/AlertDetail.svelte'
 
   let alerts = $state<Alert[]>([])
   let selectedAlert = $state<Alert | null>(null)
   let showDetail = $state(false)
+  let failed = $state(false)
 
   async function loadAlerts() {
-    alerts = await getAlerts()
+    failed = false
+    try {
+      alerts = await getAlerts()
+    } catch {
+      if (await isLoggedOut()) {
+        location.reload()
+        return
+      }
+      failed = true
+    }
     if (alerts.length > 0 && !selectedAlert) {
       selectedAlert = alerts[0]
     }
@@ -27,6 +37,9 @@
   loadAlerts()
 </script>
 
+{#if failed}
+  <p class="load-error">Could not load the alerts. <button onclick={loadAlerts}>Try again</button></p>
+{:else}
 <div class="layout" class:show-detail={showDetail}>
   <div class="sidebar-container">
     <AlertSidebar
@@ -44,8 +57,22 @@
     {/if}
   </main>
 </div>
+{/if}
 
 <style>
+  .load-error {
+    padding: 40px 32px;
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+  .load-error button {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--ring);
+    cursor: pointer;
+  }
   .layout {
     display: flex;
     height: calc(100vh - 48px);
