@@ -28,13 +28,13 @@
     {#if currentPage === 'home'}
       {#if isAdmin}
         <a href="/admin" class="nav-link nav-pill">Alert editor</a>
-        <a href="http://131.163.89.66:3000/d/gr255ps/mdr-compass?orgId=1&from=now-6h&to=now&timezone=browser" target="_blank" rel="noopener noreferrer" class="nav-link nav-pill">Grafana</a>
+        <a href="/grafana/d/gr255ps/mdr-compass?orgId=1&from=now-6h&to=now&timezone=browser" target="_blank" rel="noopener noreferrer" class="nav-link nav-pill">Grafana</a>
       {/if}
     {:else}
       <a href="/" class="nav-link">← Back to home</a>
       {#if isAdmin}
         <a href="/admin" class="nav-link nav-pill">Alert editor</a>
-        <a href="http://131.163.89.66:3000/d/gr255ps/mdr-compass?orgId=1&from=now-6h&to=now&timezone=browser" target="_blank" rel="noopener noreferrer" class="nav-link nav-pill">Grafana</a>
+        <a href="/grafana/d/gr255ps/mdr-compass?orgId=1&from=now-6h&to=now&timezone=browser" target="_blank" rel="noopener noreferrer" class="nav-link nav-pill">Grafana</a>
       {/if}
     {/if}
     <button class="nav-logout" onclick={onLogout}>Log out</button>

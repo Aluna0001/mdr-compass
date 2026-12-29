@@ -1,59 +1,102 @@
 services:
+  # Only Caddy is reachable from the internet. It handles HTTPS and routes to
+  # the frontend (/) and Grafana (/grafana/).
+  caddy:
+    image: caddy:2.11.9
+    mem_limit: 128m
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - grafana
+    restart: unless-stopped
+
   db:
     image: postgres:16
-    env_file:
-      - .env
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     restart: unless-stopped
 
   backend:
     image: ghcr.io/aluna0001/mdr-compass/backend:latest
-    env_file:
-      - .env
+    mem_limit: 704m
     environment:
+      # Fixed heap, sized for a 2 GB server. G1 is set explicitly because Java picks
+      # another collector on 1 vCPU, and the Grafana heap panel reads G1 metrics.
+      JAVA_TOOL_OPTIONS: -Xmx320m -XX:+UseG1GC
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      SPRING_JPA_SHOW_SQL: "false"
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      SERVER_SERVLET_SESSION_COOKIE_SAME_SITE: lax
       APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME}
       APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD}
       APP_ANALYST_USERNAME: ${APP_ANALYST_USERNAME}
       APP_ANALYST_PASSWORD: ${APP_ANALYST_PASSWORD}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
     image: ghcr.io/aluna0001/mdr-compass/frontend:latest
-    ports:
-      - "80:80"
+    mem_limit: 64m
     depends_on:
       - backend
     restart: unless-stopped
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.17.0
+    mem_limit: 256m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     depends_on:
       - backend
     restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:latest
-    ports:
-      - "3000:3000"
+    image: grafana/grafana:13.4.1
+    mem_limit: 512m
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_USER}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_SERVER_ROOT_URL: https://${DOMAIN}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_COOKIE_SECURE: "true"
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana-dashboard.json:/var/lib/grafana-dashboards/mdr-compass.json:ro
     depends_on:
       - prometheus
     restart: unless-stopped
 
 volumes:
+  caddy_data:
+  caddy_config:
   pgdata:
   prometheus_data:
   grafana_data:
